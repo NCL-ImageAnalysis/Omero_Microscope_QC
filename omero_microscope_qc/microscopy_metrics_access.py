@@ -63,10 +63,10 @@ MM_TRANSLATION_DICT = {
 # Global variables--------------------------------------------------------------------------------------------^
 
 def run_MM(image,
-							outdir,
-							  thresholding_method="legacy",
-							  center_dectection_method="Centroids",
-                              ReportGenerator=ReportGenerator):
+           outdir,
+		   thresholding_method="legacy",
+		   center_dectection_method="Centroids",
+		   ReportGenerator=ReportGenerator):
 	"""Runs the MM PSF image analysis pipeline. Results files are written to outdir
 
 	Args:
