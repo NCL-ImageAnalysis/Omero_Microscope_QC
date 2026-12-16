@@ -1,13 +1,20 @@
-import omero_microscope_qc
+try:
+	from microscopy_metrics.detection import Detection
+	from microscopy_metrics.thresholdTools.threshold_tool import Threshold
+	from microscopy_metrics.detectionTools.detection_tool import DetectionTool
+	from microscopy_metrics.metrics import Metrics
+	from microscopy_metrics.resolutionTools.theoretical_resolution import TheoreticalResolution
+	from microscopy_metrics.fitting import Fitting
+	from microscopy_metrics.report_generator import ReportGenerator
+	MICROSCOPY_METRICS_AVAILABLE = True
+	MICROSCOPY_METRICS_IMPORT_ERROR = None
+except Exception as e:
+	MICROSCOPY_METRICS_AVAILABLE = False
+	MICROSCOPY_METRICS_IMPORT_ERROR = e
+
 import numpy as np
 import os
-from microscopy_metrics.detection import Detection
-from microscopy_metrics.thresholdTools.threshold_tool import Threshold
-from microscopy_metrics.detectionTools.detection_tool import DetectionTool
-from microscopy_metrics.metrics import Metrics
-from microscopy_metrics.resolutionTools.theoretical_resolution import TheoreticalResolution
-from microscopy_metrics.fitting import Fitting
-from microscopy_metrics.report_generator import ReportGenerator
+
 
 # Global variables--------------------------------------------------------------------------------------------v
 
