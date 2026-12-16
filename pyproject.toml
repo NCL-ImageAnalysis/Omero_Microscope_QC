@@ -38,7 +38,7 @@ microscopy_metrics = [
 ]
 all = [
   "pyimagej",
-  "NanoImagingPack>=2.1.5"
+  "NanoImagingPack>=2.1.5",
   "microscopy-metrics"
 ]
 [project.scripts]
@@ -51,3 +51,29 @@ packages = ["omero_microscope_qc"]
 Homepage = "https://github.com/NCL-ImageAnalysis/Omero_Microscope_QC"
 Documentation = "https://omero-microscope-qc.readthedocs.io/en/latest/index.html"
 Issues = "https://github.com/NCL-ImageAnalysis/Omero_Microscope_QC/issues"
+
+[tool.ruff]
+line-length = 79
+fix = true
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", #flake8
+    "UP", # pyupgrade
+    "I", # isort
+    "BLE", # flake8-blind-exception
+    "B", # flake8-bugbear
+    "A", # flake8-builtins
+    "C4", # flake8-comprehensions
+    "ISC", # flake8-implicit-str-concat
+    "G", # flake8-logging-format
+    "PIE", # flake8-pie
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501", # line too long. handled by formatter
+    "UP006", "UP007", # type annotation. As using magicgui require runtime type annotation then we disable this.
+]
