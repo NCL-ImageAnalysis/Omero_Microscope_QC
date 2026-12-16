@@ -85,7 +85,4 @@ def initialise(*args, memory=None, **kwargs):
     # Initialises ImageJ
     _ij = imagej.init(*args, **kwargs)
     # Imports required Java classes and stores them in the _java dictionary
-    _java = {
-        name: scyjava.jimport(class_path)
-        for name, class_path in _JAVA_CLASSES.items()
-    }
+    _java = {name: scyjava.jimport(class_path) for name, class_path in _JAVA_CLASSES.items()}
