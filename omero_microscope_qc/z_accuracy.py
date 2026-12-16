@@ -4,7 +4,7 @@ import pandas as pd
 import networkx as nx
 import numpy as np
 import omero_microscope_qc
-from omero_microscope_qc.imagej_utils import *
+from omero_microscope_qc.imagej_utils import getProjectedBeads, getRoiMeasurements
 
 def closest_x_points(df, num_points=2, identifier_col="point"):
 	"""Takes a pandas dataframe with X and Y coordinates for each point and returns a dataframe with the closest x points for each point.
