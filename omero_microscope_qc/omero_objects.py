@@ -7,6 +7,7 @@ import logging
 import traceback
 from datetime import datetime
 import omero_microscope_qc
+from omero_microscope_qc.utils import Bool_or_Missing
 
 import omero
 from omero import gateway
@@ -68,14 +69,6 @@ def download_annotation_file(annotation_file, output_directory, name_prefix=""):
 	with open(os.path.join(output_directory, name_prefix + annotation_file.getFileName()), "wb") as f:
 		for chunk in annotation_file.getFileInChunks():
 			f.write(chunk)
-
-def Bool_or_Missing(dict_item, key):
-	if key not in dict_item:
-		return False
-	if type(dict_item[key]) == bool:
-		return dict_item[key]
-	else:
-		raise ValueError(f"Key '{key}' found in key value pairs but value is of type {type(dict_item[key])} rather than bool.")
 
 class OmeroObject:
 	"""Base class for OMERO objects (images, datasets, projects).

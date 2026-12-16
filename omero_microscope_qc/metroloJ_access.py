@@ -1,4 +1,5 @@
 import omero_microscope_qc
+from omero_microscope_qc.utils import check_inputs
 
 # Global variables--------------------------------------------------------------------------------------------v
 # Dictionary to hold method strings and return strings for MetroloJDialog initialisation
@@ -16,23 +17,6 @@ _CENTER_DETECTION = {"ellipses": 0, "centroid": 1, "max": 2}
 _MICROSCOPE_TYPES = {"WideField": 0, "CLSM": 1, "Spinning Disc Confocal": 2, "Multiphoton": 3}
 
 # Global variables--------------------------------------------------------------------------------------------^
-
-def check_inputs(key, dict_to_check):
-	"""Helper function that checks that input values for different parameters in the MetroloJDialog initialisation are valid and raises an error if not.
-
-	Args:
-		key (str): The parameter name
-		dict_to_check (dict): The dictionary to check the value against
-	Returns:
-		The value from the dictionary if it is valid
-	Raises:
-		ValueError: Raised if the value is not valid for the given parameter
-	"""
-	try:
-		output = dict_to_check[key]
-	except KeyError:
-		raise ValueError(f"{key} must be one of {dict_to_check.keys()}")
-	return output
 
 def initialize_MetroloJDialog(method,
 							  image,

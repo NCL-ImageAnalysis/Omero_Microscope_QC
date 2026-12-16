@@ -2,7 +2,7 @@ import json
 import sys
 import os
 import omero_microscope_qc
-from omero_microscope_qc import metroloJ_access, omero_objects, z_accuracy, detector, microscopy_metrics_access
+from omero_microscope_qc import metroloJ_access, omero_objects, z_accuracy, detector, microscopy_metrics_access, utils
 import click
 import pathlib
 import shutil
@@ -71,9 +71,9 @@ def run_analysis(image, output_directory, method, thresholding_method="Otsu", ce
 	# Need a separator at the end of the output directory string for metroloJ
 	image_output_directory_str = str(image_output_directory) + os.path.sep
 
-	generate_rois = omero_objects.Bool_or_Missing(image.key_value_pairs, "generate_rois")
+	generate_rois = utils.Bool_or_Missing(image.key_value_pairs, "generate_rois")
 	# Only will use/generate rois if it is in one of those two sets of key value pairs
-	if omero_objects.Bool_or_Missing(image.key_value_pairs, "use_rois") or generate_rois:
+	if utils.Bool_or_Missing(image.key_value_pairs, "use_rois") or generate_rois:
 		# Rois are only generated if there are no existing rois
 		if len(image.rois) == 0:
 			if generate_rois:
@@ -384,7 +384,7 @@ def main(output_directory, config_path, coreg_name, psf_name, drift_name,
 			print_and_log(f"Failed to process image {image.name} (ID: {image.id}). Error: {str(e)}", log_level=logging.ERROR)
 			logging.error(traceback.format_exc())
 			# Searchable key value pair to find errors
-			if not omero_objects.Bool_or_Missing(image.key_value_pairs, "QC_Error"):
+			if not utils.Bool_or_Missing(image.key_value_pairs, "QC_Error"):
 				image.add_key_values(conn, {"QC_Error": "True"}, namespace="qc.error")
 			# Writes the error message and traceback to a log file in the output directory, attaches it to the image, and then removes the log file from the local system.
 			error_log_path = pathlib.Path(output_directory) / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{image.name}_error_log.txt"

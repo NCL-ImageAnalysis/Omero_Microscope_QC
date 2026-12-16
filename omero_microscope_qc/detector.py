@@ -8,7 +8,7 @@ except Exception as e:
 	cal_readnoise = None
 	NANOIMAGINGPACK_AVAILABLE = False
 	NANOIMAGINGPACK_IMPORT_ERROR = e
-from omero_microscope_qc import omero_objects
+from omero_microscope_qc.utils import dict_comparison_to_base, Bool_or_Missing
 import numpy as np
 
 # Default settings for NanoImagingPack cal_readnoise function
@@ -34,49 +34,6 @@ _NANOIMAGING_DEFAULTS = {
 
 # Minimum fold change in brightness between bright and dark images for detector QC
 _MIN_FOLD_CHANGE = 10
-
-def dict_comparison_to_base(base_dict, comparison_dict_list, translation_dict=None):
-	"""Identifies what differences there are from a base dictionary there are to a provided list of dictionaries (where matching keys exist) 
-
-	Args:
-		base_dict (dict): The base dictionary.
-		comparison_dict_list (list[dict]): A list of dictionaries to compare against the base dictionary.
-		translation_dict (dict, optional): A dictionary to translate keys from the base dictionary to the comparison dictionaries. Defaults to None.
-
-	Raises:
-		ValueError: Provided dictionaries have different values for the same key.
-
-	Returns:
-		dict: A new dictionary with the same keys as the base dictionary, but with values from the comparison dictionaries where they exist and match, or from the base dictionary where they do not exist in the comparison dictionaries.
-	"""
-	# Used to provide any differences in the key value pairs between the bright and dark images for error checking
-	errors = []
-	new_dict = {}
-	# Iterating through keys
-	for k in base_dict:
-		if translation_dict and k in translation_dict:
-			kT = translation_dict[k]
-		else:
-			kT = k
-		value_set = set()
-		# Iterating though dictionaries
-		for d in comparison_dict_list:
-			# Adds each unique value to set
-			if kT in d:
-				value_set.add(d[kT])
-		# if there are multiple values for same key will raise error for it
-		if len(value_set) > 1:
-			errors.append(kT)
-		# If there is only one value for the key, will add it to the new dictionary by selecting a "random" value
-		elif len(value_set) == 1:
-			new_dict[k] = value_set.pop() 
-		# If there are no values for the key in the comparison dictionaries, will add the value from the base dictionary to the new dictionary
-		else:
-			new_dict[k] = base_dict[k]
-	# Raises an error if there are any keys with different values in the comparison dictionaries
-	if len(errors) > 0:
-		raise ValueError(f"Key Value(s) {errors} have different values in comparison dictionaries.")
-	return new_dict
 
 def run_cal_readnoise(bright_image, dark_image, export_path, save_images=True):
 	"""Runs the NanoImagingPack cal_readnoise function
@@ -127,7 +84,7 @@ def run_detector(conn, image, image_output_directory_str, save_images=True):
 	_require_nanoimagingpack()
 	# Checks if the image has already been processed
 	# If so, returns None so annotations are not attempted to be uploaded
-	if omero_objects.Bool_or_Missing(image.key_value_pairs, "QC_Processed"):
+	if Bool_or_Missing(image.key_value_pairs, "QC_Processed"):
 		return None
 
 	# Gets the partner image for the given image
@@ -159,7 +116,7 @@ def run_detector(conn, image, image_output_directory_str, save_images=True):
 	# Checks if partner image has already been processed
 	# If so links its annotations to this image, sets "QC_Processed": "True" 
 	# and returns None so annotations are not attempted to be uploaded
-	if omero_objects.Bool_or_Missing(partner_image.key_value_pairs, "QC_Processed"):
+	if Bool_or_Missing(partner_image.key_value_pairs, "QC_Processed"):
 		for ann in partner_image.file_annotations:
 			if ann.getNs() == "qc.detector":
 				image.link_annotation(ann)

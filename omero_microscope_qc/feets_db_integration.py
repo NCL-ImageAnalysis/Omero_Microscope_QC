@@ -2,7 +2,8 @@ import os
 import re
 import click
 from omero_microscope_qc import omero_objects
-from omero_microscope_qc.omero_objects import OmeroObject, Bool_or_Missing
+from omero_microscope_qc.omero_objects import OmeroObject
+from omero_microscope_qc.utils import Bool_or_Missing
 import json
 import logging
 import traceback
