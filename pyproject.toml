@@ -53,7 +53,7 @@ Documentation = "https://omero-microscope-qc.readthedocs.io/en/latest/index.html
 Issues = "https://github.com/NCL-ImageAnalysis/Omero_Microscope_QC/issues"
 
 [tool.ruff]
-line-length = 79
+line-length = 120
 fix = true
 
 [tool.ruff.format]
