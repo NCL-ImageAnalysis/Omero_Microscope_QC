@@ -70,7 +70,7 @@ def dict_comparison_to_base(base_dict, comparison_dict_list):
 			new_dict[k] = base_dict[k]
 	# Raises an error if there are any keys with different values in the comparison dictionaries
 	if len(errors) > 0:
-		raise ValueError(f"Key Value(s) {errors} have different values in bright and dark images")
+		raise ValueError(f"Key Value(s) {errors} have different values in comparison dictionaries.")
 	return new_dict
 
 def run_cal_readnoise(bright_image, dark_image, export_path, save_images=True):
@@ -87,7 +87,10 @@ def run_cal_readnoise(bright_image, dark_image, export_path, save_images=True):
 	"""
 	# Checks if NanoImagingPack is available and raises an error if not
 	_require_nanoimagingpack()
-	kwargs = dict_comparison_to_base(_NANOIMAGING_DEFAULTS, [bright_image.key_value_pairs, dark_image.key_value_pairs])
+	try:
+		kwargs = dict_comparison_to_base(_NANOIMAGING_DEFAULTS, [bright_image.key_value_pairs, dark_image.key_value_pairs])
+	except ValueError as e:
+		raise ValueError(f"Key Value(s) have different values in bright and dark images. {e}")
 	kwargs["exportpath"] = export_path
 	bright_image_data = bright_image.image_data.to_numpy()[kwargs["skip_first"]:, 0, 0, :, :]
 	dark_image_data = dark_image.image_data.to_numpy()[kwargs["skip_first"]:, 0, 0, :, :]
