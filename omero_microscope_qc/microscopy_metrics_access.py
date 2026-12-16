@@ -14,29 +14,33 @@ except Exception as e:
 
 import numpy as np
 import os
+from metroloJ_access import check_inputs
 
 
 # Global variables--------------------------------------------------------------------------------------------v
 
 # Dictionary to hold accepted values for different parameters for MM
-_ACCEPTED_VALUES = {
-	"thresholding_method": ["isodata", "legacy", "li", "manual", "minimum", "otsu", "triangle"],
-	"center_dectection_method": ["Centroids", "peak local maxima", "Laplacian of Gaussian", "Difference of Gaussian"],
-	"microscope_type": ["widefield", "confocal", "spinning disk", "multiphoton"]}
+_MM_THRESHOLDING_METHODS = {
+	"isodata": "isodata", 
+	"Legacy": "legacy", 
+	"Li": "li", 
+	"Minimum": "minimum", 
+	"Otsu": "otsu", 
+	"triangle": "triangle"}
+
+_MM_CENTER_DETECTION = {
+	"centroid" : "Centroids",
+	"max" : "peak local maxima",
+	"LoG" : "Laplacian of Gaussian",
+	"DoG" : "Difference of Gaussian"}
+
+_MM_MICROSCOPE_TYPES = {
+	"WideField": "widefield", 
+	"CLSM": "confocal", 
+	"Spinning Disc Confocal": "spinning disk", 
+	"Multiphoton": "multiphoton"}
+
 # Global variables--------------------------------------------------------------------------------------------^
-
-def check_inputs(key, value):
-	"""Helper function that checks that input values for different parameters in the MetroloJDialog initialisation are valid and raises an error if not.
-
-	Args:
-		key (str): The parameter name
-		value (str): The parameter value
-
-	Raises:
-		ValueError: Raised if the value is not valid for the given parameter
-	"""
-	if value not in _ACCEPTED_VALUES[key]:
-		raise ValueError(f"{key} must be one of {_ACCEPTED_VALUES[key]}")
 
 def run_MM(image,
 							outdir,
@@ -47,7 +51,7 @@ def run_MM(image,
 
 	Args:
 		image (batch_qc.omero_objects.ImageObject): ImageObject to be analysed by the MM. Must have key value pairs for "microscope_type" and if microscope type is CLSM, "pinhole_size_AU"
-		outdir (str): output directory to save analysis results and temp filess
+		outdir (str): output directory to save analysis results and temp files
 		thresholding_method (str, optional): Thresholding method used by MM. Must be one of "Legacy", "Li", "Minimum", "Otsu". Defaults to "Otsu".
 		center_dectection_method (str, optional): Center detection method used by MM. Must be one of "ellipses", "centroid", "max". Defaults to "centroid".
         ReportGenerator: pass package into function
@@ -56,16 +60,13 @@ def run_MM(image,
 		ValueError: Raised if the image does not meet the requirements for the specified method or incorrect inputs passed to function parameters.
 		TypeError: Raised if key value pairs used for MM attributes are of the wrong type and cannot be cast to the required type.
 	"""
-    # translate method strings to MM syntax
-	microscope_type_dict = {"WideField": "widefield", "CLSM": "confocal", "Spinning Disc Confocal": "spinning disk", "Multiphoton": "multiphoton"}
-	center_method_dic = {"centroid": "Centroids", "max": "peak local maxima"}
     # clear empty dimensions from image
 	pic_noEmpty = np.squeeze(image.image_data.values)
 	# Input checks---------------------------------------------------------------------------------------------------------------------------v
-	check_inputs("thresholding_method", thresholding_method.lower())
-	check_inputs("center_dectection_method", center_method_dic[center_dectection_method])	
+	thresholding_method = check_inputs(thresholding_method, _MM_THRESHOLDING_METHODS)
+	center_dectection_method = check_inputs(center_dectection_method, _MM_CENTER_DETECTION)
 	try:
-		check_inputs("microscope_type", microscope_type_dict[image.key_value_pairs["microscope_type"]])
+		microscope_type = check_inputs(image.key_value_pairs["microscope_type"], _MM_MICROSCOPE_TYPES)
 	except KeyError:
 		raise KeyError("Microscope type not found in image key value pairs. " \
 		"Please ensure that the image has a key 'microscope_type' with value 'WideField', 'CLSM', 'Spinning Disc Confocal' or 'Multiphoton'")
@@ -73,7 +74,6 @@ def run_MM(image,
 	# Input checks---------------------------------------------------------------------------------------------------------------------------^
 
 	# Checks that the image meets the requirements for the specified method
-
 	if not image.size_z > 1:
 		raise ValueError(f"Image {image.name} (ID: {image.id}) requires a Z stack for PSF analysis but sizeZ is {image.size_z}.")	
 	if image.size_c > 1:
@@ -101,9 +101,9 @@ def run_MM(image,
 	detector.image = pic_noEmpty # Assign the PSF image
 
 	# Configure the detection tool (e.g., "Centroids", "peak local maxima", etc.)
-	detectionTool = DetectionTool.getInstance(center_method_dic[center_dectection_method])
+	detectionTool = DetectionTool.getInstance(center_dectection_method)
 	detectionTool._image = pic_noEmpty
-	detectionTool._thresholdTool = Threshold.getInstance(thresholding_method.lower())
+	detectionTool._thresholdTool = Threshold.getInstance(thresholding_method)
 
 	# Assign the detection tool to the detector
 	detector._detectionTool = detectionTool
@@ -128,7 +128,7 @@ def run_MM(image,
 
 	# Adding metadata from Omero
 
-	MetricTool._TheoreticalResolutionTool = TheoreticalResolution.getInstance(microscope_type_dict[image.key_value_pairs["microscope_type"]])
+	MetricTool._TheoreticalResolutionTool = TheoreticalResolution.getInstance(microscope_type)
 	MetricTool._TheoreticalResolutionTool._numericalAperture = image.NA
 	MetricTool._TheoreticalResolutionTool._refractiveIndex = image.refractive_index
 	MetricTool._TheoreticalResolutionTool._excitationWavelength = [ch.excitation_wave for ch in image.channels][0]
