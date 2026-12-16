@@ -14,7 +14,7 @@ except Exception as e:
 
 import numpy as np
 import os
-from metroloJ_access import check_inputs
+from omero_microscope_qc.utils import dict_comparison_to_base, check_inputs
 
 
 # Global variables--------------------------------------------------------------------------------------------v
@@ -39,6 +39,26 @@ _MM_MICROSCOPE_TYPES = {
 	"CLSM": "confocal", 
 	"Spinning Disc Confocal": "spinning disk", 
 	"Multiphoton": "multiphoton"}
+
+_MM_DEFAULTS = {
+	"ringInnerDistance": 1.0, 
+	"ringThickness": 2.0, 
+	"beadSize": 0.175, 
+	"ZRejectionMargin": 1, 
+	"cropFactor": 10, 
+	"thresholdIntensity": 0.5, 
+	"prominenceRel": 100, 
+	"thresholdRSquared": 0.95}
+
+MM_TRANSLATION_DICT = {
+	"ringInnerDistance": "innerAnnulusEdgeDistanceToBead", 
+	"ringThickness": "annulusThickness",
+	"beadSize": "beadSize",
+	"ZRejectionMargin": "ZRejectionMargin",
+	"cropFactor": "cropFactor",
+	"thresholdIntensity": "thresholdIntensity",
+	"prominenceRel": "prominenceRel",
+	"thresholdRSquared": "R2Threshold"}
 
 # Global variables--------------------------------------------------------------------------------------------^
 
@@ -80,23 +100,8 @@ def run_MM(image,
 		raise ValueError(f"Image {image.name} (ID: {image.id}) has too many channels for PSF analysis. Only one channel is required ")	
 	if image.NA == None or image.refractive_index == None:
 		raise ValueError(f"Objective information not found for image {image.name} (ID: {image.id}). Please ensure that the image has key value pairs for 'NA' and 'refractiveIndex'.")
-    # initialise settings, translate syntax for MM
-	settings_dict = {"ringInnerDistance": 1.0, "ringThickness": 2.0, "beadSize": 0.175, "ZRejectionMargin": 1, 
-	                 "cropFactor": 10, "thresholdIntensity": 0.5, "prominenceRel": 100, "thresholdRSquared": 0.95}
-	translate_settings_name_dict = {"ringInnerDistance": "innerAnnulusEdgeDistanceToBead", 
-	                                "ringThickness": "annulusThickness",
-                                    "beadSize": "beadSize",
-                                    "ZRejectionMargin": "ZRejectionMargin",
-                                    "cropFactor": "cropFactor",
-                                    "thresholdIntensity": "thresholdIntensity",
-                                    "prominenceRel": "prominenceRel",
-                                    "thresholdRSquared": "R2Threshold"}
-	# replace with keyvals where available
-	for key, val in enumerate(settings_dict):
-		try:
-			settings_dict[val] = float(image.key_value_pairs[translate_settings_name_dict[val]])
-		except:
-			pass
+
+	settings_dict = dict_comparison_to_base(_MM_DEFAULTS, [image.key_value_pairs], translation_dict=MM_TRANSLATION_DICT)
 	detector = Detection()
 	detector.image = pic_noEmpty # Assign the PSF image
 
