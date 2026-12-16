@@ -32,7 +32,7 @@ def clear_empty_directories(path):
 			logging.debug(f"Removing empty directory: {rootpath}")
 			rootpath.rmdir()
 
-def run_analysis(image, output_directory, method, thresholding_method="Otsu", center_dectection_method="centroid", connection=None, save_pdf=False, save_csv=False, save_images=False):
+def run_analysis(image, output_directory, method, thresholding_method="Otsu", center_dectection_method="centroid", connection=None, save_pdf=False, save_csv=False, save_images=False, use_microscopy_metrics=False):
 	"""Run QC analysis on a single image using MetroloJ, z_accuracy or detector methods, depending on the dataset it belongs to, and save the results to the specified output directory.
 
 	Args:
@@ -45,7 +45,7 @@ def run_analysis(image, output_directory, method, thresholding_method="Otsu", ce
 		save_pdf (bool): Whether to save PDF reports. Default is False.
 		save_csv (bool): Whether to save CSV files. Default is False.
 		save_images (bool): Whether to save image files. Default is False.
-
+		use_microscopy_metrics (bool): Whether to use the Microscopy Metrics package for PSF analysis. Default is False.
 	Raises:
 		KeyError: If a required key is missing from the image's key-value pairs.
 		ValueError: If the value for a required key is of the wrong type or if connection is needed but not provided
@@ -57,6 +57,9 @@ def run_analysis(image, output_directory, method, thresholding_method="Otsu", ce
 	project_name = image.parent.parent.name
 	dataset_name = image.parent.name
 	image_output_directory = pathlib.Path(output_directory) / project_name / dataset_name / image.name
+	metroloj_methods = ["registration", "drift"]
+	if use_microscopy_metrics:
+		metroloj_methods.append("psf")
 	
 	if os.path.exists(image_output_directory):
 		logging.debug(f"Output directory {image_output_directory} already exists. Deleting existing contents.")
@@ -117,7 +120,7 @@ def run_analysis(image, output_directory, method, thresholding_method="Otsu", ce
 				# No suffix needed if processing whole image
 				save_suffix = ""
 			# Processing with metroloJ
-			if method in ["registration", "drift"]:
+			if method in metroloj_methods:
 				print_and_log(f"Processing image {image.name} (ID: {image.id}) from microscope {project_name} using {method} method.")
 				print_and_log("Loading image data and initialising metroloJ dialog...")
 				# Builds the dialog
@@ -133,7 +136,7 @@ def run_analysis(image, output_directory, method, thresholding_method="Otsu", ce
 				# Runs the actual analysis
 				ex_instance = metroloJ_access.execute_MetroloJ_process(Dialog, image_output_directory_str, save_suffix, image.acquisition_date)
 			# Processing with microscopy metrics
-			elif method == "psf":
+			elif method == "psf" and use_microscopy_metrics: # use_microscopy_metrics is not needed here but included for clarity 
 				print_and_log(f"Processing image {image.name} (ID: {image.id}) from microscope {project_name} using {method} method.")
 				print_and_log("Loading image data and running microscopy metrics...")
 				microscopy_metrics_access.run_MM(image, image_output_directory_str, thresholding_method, center_dectection_method)
@@ -223,6 +226,7 @@ def reconnect_and_reload(image_list, connection_parameters, current_connection=N
 @click.option("--detector_metrics_name", default="Detector", help="Name of datasets containing Z accuracy images to look for in OMERO. Default is 'Detector'.")
 @click.option("--thresholding_method", default="Otsu", type=click.Choice(["Legacy", "Li", "Minimum", "Otsu"]), help="Thresholding method to use for bead detection in MetroloJ. Default is 'Otsu'.")
 @click.option("--center_dectection_method", default="centroid", type=click.Choice(["ellipses", "centroid", "max", "Laplacian of Gaussian", "Difference of Gaussian"]), help="Method to use for center detection in MetroloJ/Microscopy Metrics. Default is 'centroid'.")
+@click.option("--force_metroloj_psf", is_flag=True, default=False, help="Force the use of MetroloJ for PSF analysis even if Microscopy Metrics is available. Default is False.")
 @click.option("--save_pdf/--no_save_pdf", default=True, help="Whether to save the MetroloJ report as a PDF and attach to OMERO. Default is save_pdf.")
 @click.option("--save_csv/--no_save_csv", default=True, help="Whether to save the MetroloJ results as a CSV and attach to OMERO. Default is save_csv.")
 @click.option("--save_images/--no_save_images", default=True, help="Whether to save the MetroloJ output images and attach to OMERO. Default is save_images.")
@@ -234,8 +238,8 @@ def reconnect_and_reload(image_list, connection_parameters, current_connection=N
 
 def main(output_directory, config_path, coreg_name, psf_name, drift_name, 
 		 z_accuracy_name, detector_metrics_name, thresholding_method, 
-		 center_dectection_method, save_pdf, save_csv, save_images, 
-		 clear_local_output, memory, log_level, log_files, verbose):
+		 center_dectection_method, force_metroloj_psf, save_pdf, save_csv, 
+		 save_images, clear_local_output, memory, log_level, log_files, verbose):
 	"""Batch process microscope QC images stored in OMERO.
 
 	Searches OMERO for unprocessed images in datasets matching the given dataset names,
@@ -296,6 +300,18 @@ def main(output_directory, config_path, coreg_name, psf_name, drift_name,
 					  f"Images in '{detector_metrics_name}' datasets will be skipped.", log_level=logging.WARNING)
 		dataset_names.remove(detector_metrics_name)
 
+	# Checks if Microscopy Metrics is available and sets the flag to use it for PSF analysis if so. If not, will use MetroloJ for PSF analysis.
+	if microscopy_metrics_access.MICROSCOPY_METRICS_AVAILABLE and not force_metroloj_psf:
+		print_and_log("Microscopy Metrics package is available. Using Microscopy Metrics for PSF analysis.", log_level=logging.INFO)
+		use_microscopy_metrics = True
+	elif force_metroloj_psf:
+		print_and_log("Force MetroloJ PSF analysis flag is set. Using MetroloJ for PSF analysis.", log_level=logging.INFO)
+		use_microscopy_metrics = False
+	else:
+		print_and_log(f"Microscopy Metrics package is not available ({microscopy_metrics_access.MICROSCOPY_METRICS_IMPORT_ERROR!r}). Using MetroloJ for PSF analysis.", 
+		              log_level=logging.WARNING)
+		use_microscopy_metrics = False
+
 	# Searches through all projects and datasets in OMERO to find images that need to be processed.
 	# This is based on whether they are in a dataset with an expected name and whether they have already been processed 
 	# (indicated by the presence of a key "QC_Processed" in the image key value pairs). 
@@ -332,7 +348,8 @@ def main(output_directory, config_path, coreg_name, psf_name, drift_name,
 										  connection=conn, 
 										  save_pdf=save_pdf, 
 										  save_csv=save_csv, 
-										  save_images=save_images)
+										  save_images=save_images,
+										  use_microscopy_metrics=use_microscopy_metrics)
 			except (ConnectionError, Ice.ConnectionLostException):
 				print_and_log("Connection to OMERO server lost. Attempting to reconnect and retry...", log_level=logging.ERROR)
 				conn = reconnect_and_reload(to_process[index:], conn_params, current_connection=conn, group=omero_group)
@@ -344,7 +361,8 @@ def main(output_directory, config_path, coreg_name, psf_name, drift_name,
 										  connection=conn, 
 										  save_pdf=save_pdf, 
 										  save_csv=save_csv, 
-										  save_images=save_images)
+										  save_images=save_images,
+										  use_microscopy_metrics=use_microscopy_metrics)
 			if image_output_directory is None:
 				image.close()
 				continue  # Skip attaching results if analysis was not completed successfully
