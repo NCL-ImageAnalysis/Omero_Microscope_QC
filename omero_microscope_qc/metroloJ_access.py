@@ -7,32 +7,32 @@ _METHODS = {
 	"drift": ("Stage positioning and drift report generator", "Drift-profile"),
 	"registration": ("Co-registration report generator", "Registration-profile")}
 
+_THRESHOLDING_METHODS = {"Legacy": "Legacy", "Li": "Li", "Minimum": "Minimum", "Otsu": "Otsu"}
+
 # Dictionary to hold center detection method strings and their corresponding integer values
 _CENTER_DETECTION = {"ellipses": 0, "centroid": 1, "max": 2}
 
 # Dictionary to hold microscope type strings and their corresponding integer values
 _MICROSCOPE_TYPES = {"WideField": 0, "CLSM": 1, "Spinning Disc Confocal": 2, "Multiphoton": 3}
 
-# Dictionary to hold accepted values for different parameters in the MetroloJDialog initialisation
-_ACCEPTED_VALUES = {
-	"method": ["psf", "drift", "registration"],
-	"thresholding_method": ["Legacy", "Li", "Minimum", "Otsu"],
-	"center_dectection_method": ["ellipses", "centroid", "max"],
-	"microscope_type": ["WideField", "CLSM", "Spinning Disc Confocal", "Multiphoton"]}
 # Global variables--------------------------------------------------------------------------------------------^
 
-def check_inputs(key, value):
+def check_inputs(key, dict_to_check):
 	"""Helper function that checks that input values for different parameters in the MetroloJDialog initialisation are valid and raises an error if not.
 
 	Args:
 		key (str): The parameter name
-		value (str): The parameter value
-
+		dict_to_check (dict): The dictionary to check the value against
+	Returns:
+		The value from the dictionary if it is valid
 	Raises:
 		ValueError: Raised if the value is not valid for the given parameter
 	"""
-	if value not in _ACCEPTED_VALUES[key]:
-		raise ValueError(f"{key} must be one of {_ACCEPTED_VALUES[key]}")
+	try:
+		output = dict_to_check[key]
+	except KeyError:
+		raise ValueError(f"{key} must be one of {dict_to_check.keys()}")
+	return output
 
 def initialize_MetroloJDialog(method,
 							  image,
@@ -65,14 +65,11 @@ def initialize_MetroloJDialog(method,
 		raise RuntimeError("ImageJ has not been initialised. Please call batch_qc.initialise() before use.")
 	
 	# Input checks---------------------------------------------------------------------------------------------------------------------------v
-	check_inputs("method", method)
-	method_string, title_string = _METHODS[method]
-	check_inputs("thresholding_method", thresholding_method)
-	check_inputs("center_dectection_method", center_dectection_method)	
-	center_integer = _CENTER_DETECTION[center_dectection_method]
+	method_string, title_string = check_inputs(method, _METHODS)
+	thresholding_method = check_inputs(thresholding_method, _THRESHOLDING_METHODS)
+	center_integer = check_inputs(center_dectection_method, _CENTER_DETECTION)
 	try:
-		check_inputs("microscope_type", image.key_value_pairs["microscope_type"])
-		microscope_index = _MICROSCOPE_TYPES[image.key_value_pairs["microscope_type"]]
+		microscope_index = check_inputs(image.key_value_pairs["microscope_type"], _MICROSCOPE_TYPES)
 	except KeyError:
 		raise KeyError("Microscope type not found in image key value pairs. " \
 		"Please ensure that the image has a key 'microscope_type' with value 'WideField', 'CLSM', 'Spinning Disc Confocal' or 'Multiphoton'")
