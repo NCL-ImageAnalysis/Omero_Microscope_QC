@@ -35,12 +35,13 @@ _NANOIMAGING_DEFAULTS = {
 # Minimum fold change in brightness between bright and dark images for detector QC
 _MIN_FOLD_CHANGE = 10
 
-def dict_comparison_to_base(base_dict, comparison_dict_list):
+def dict_comparison_to_base(base_dict, comparison_dict_list, translation_dict=None):
 	"""Identifies what differences there are from a base dictionary there are to a provided list of dictionaries (where matching keys exist) 
 
 	Args:
 		base_dict (dict): The base dictionary.
 		comparison_dict_list (list[dict]): A list of dictionaries to compare against the base dictionary.
+		translation_dict (dict, optional): A dictionary to translate keys from the base dictionary to the comparison dictionaries. Defaults to None.
 
 	Raises:
 		ValueError: Provided dictionaries have different values for the same key.
@@ -53,15 +54,19 @@ def dict_comparison_to_base(base_dict, comparison_dict_list):
 	new_dict = {}
 	# Iterating through keys
 	for k in base_dict:
+		if translation_dict and k in translation_dict:
+			kT = translation_dict[k]
+		else:
+			kT = k
 		value_set = set()
 		# Iterating though dictionaries
 		for d in comparison_dict_list:
 			# Adds each unique value to set
-			if k in d:
-				value_set.add(d[k])
+			if kT in d:
+				value_set.add(d[kT])
 		# if there are multiple values for same key will raise error for it
 		if len(value_set) > 1:
-			errors.append(k)
+			errors.append(kT)
 		# If there is only one value for the key, will add it to the new dictionary by selecting a "random" value
 		elif len(value_set) == 1:
 			new_dict[k] = value_set.pop() 
