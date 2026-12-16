@@ -4,6 +4,7 @@ from . import z_accuracy
 from . import detector
 from . import imagej_utils
 from . import feets_db_integration
+from . import microscopy_metrics_access
 
 try:
 	import imagej
