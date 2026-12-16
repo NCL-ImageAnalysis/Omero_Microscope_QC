@@ -88,7 +88,7 @@ The [`microscope_type`](https://omero-microscope-qc.readthedocs.io/en/latest/key
 
 PSF and Registration methods support automatic cropping of multiple beads in a single image field. To use this it requires the [`use_rois`](https://omero-microscope-qc.readthedocs.io/en/latest/key_value_pairs.html#use-rois), [`generate_rois`](https://omero-microscope-qc.readthedocs.io/en/latest/key_value_pairs.html#generate-rois) and [`crop_size`](https://omero-microscope-qc.readthedocs.io/en/latest/key_value_pairs.html#crop-size) key value pairs. This can be useful even in large fields with a single bead, as it speeds up downstream processing.
 
-A full list of key value pairs and their functions can be found in [Key Value Pairs](docs/key_value_pairs.rst). 
+A full list of key value pairs and their functions can be found in [Key Value Pairs](docs/key_value_pairs.rst).
 
 ### Running the analysis script
 Running the analysis script requires an omero config file, the template of which is called [.omero_config](https://github.com/NCL-ImageAnalysis/omero_microscope_qc/blob/main/.omero_config).
@@ -111,7 +111,7 @@ python -m omero_microscope_qc --help
 ```
 
 ### feets_db integration
-This package also includes a script which will download analysis outputs in the structure that [feets_db](https://github.com/FeetsQCDB) requires. 
+This package also includes a script which will download analysis outputs in the structure that [feets_db](https://github.com/FeetsQCDB) requires.
 
 This is run with:
 
